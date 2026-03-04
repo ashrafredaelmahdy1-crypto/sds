@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>  نظام إدارة مياه الري</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="login-page">
+    <div class="login-container">
+        <!-- الجهة اليمنى: نموذج تسجيل الدخول -->
+        <div class="login-form-section">
+            <div class="logo-section">
+                <i class="fas fa-leaf"></i>
+                <h1> نظام إدارة توزيع مياه الري الذكي  المستدام </h1>
+            </div>
+            
+            <h2>تسجيل الدخول</h2>
+            <p class="welcome-text">مرحبًا بك في نظام توزيع إدارة مياه الري الذكي  المستدام </p>
+            
+            <form class="login-form" id="loginForm" data-skip-default-login="true">
+                <div class="form-group">
+                    <label for="username">اسم المستخدم / البريد الإلكتروني</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-user"></i>
+                        <input type="text" id="username" name="username" placeholder="أدخل اسم المستخدم أو البريد" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">كلمة المرور</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="password" name="password" placeholder="أدخل كلمة المرور" required>
+                    </div>
+                </div>
+                
+                <div class="form-options">
+                    <label class="remember-me">
+                        <input type="checkbox" name="remember" id="remember">
+                        <span>تذكرني</span>
+                    </label>
+                </div>
+                
+                <button type="submit" class="btn-login">دخول</button>
+            </form>
+            
+
+        </div>
+        
+        <!-- الجهة اليسرى: صورة مزرعة الأمل -->
+        <div class="login-image-section">
+            <div class="image-overlay">
+                <img src="assets/images/122.png" alt="مزرعة الأمل" class="login-image">
+                <p class="water-drop-text">يبدأ مستقبــل الزراعـــة بقطرة مــاء</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Firebase Config Module -->
+    <script type="module">
+        import { handleLoginFirebase, monitorAuthState } from './assets/js/firebase-auth.js';
+
+        // عند تحميل الصفحة: تسجيل الدخول عبر Firebase فقط
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✓ Login page loaded (Firebase auth)');
+
+            // تأكد من عدم وجود حالة تسجيل دخول عالقة من جلسات سابقة
+            localStorage.removeItem('isLoggedIn');
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('userEmail');
+
+            const loginForm = document.getElementById('loginForm');
+
+            if (loginForm) {
+                loginForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+
+                    const username = document.getElementById('username').value.trim();
+                    const password = document.getElementById('password').value;
+                    const rememberMe = document.getElementById('remember').checked;
+
+                    // إذا لم يُدخل المستخدم بريدًا، نكوّن بريد افتراضي من الاسم
+                    const emailCandidate = username.includes('@') ? username : `${username}@smartfarm.local`;
+
+                    try {
+                        await handleLoginFirebase(emailCandidate, password);
+
+                        if (rememberMe) {
+                            localStorage.setItem('rememberedUsername', username);
+                        } else {
+                            localStorage.removeItem('rememberedUsername');
+                        }
+
+                    } catch (err) {
+                        // handleLoginFirebase يعرض رسائل خطأ، هنا فقط نلغي أي معالجة محلية إضافية
+                        console.warn('Firebase login failed:', err);
+                    }
+                });
+            }
+
+            // تحميل اسم المستخدم المحفوظ إذا كان موجوداً
+            const rememberedUsername = localStorage.getItem('rememberedUsername');
+            if (rememberedUsername) {
+                document.getElementById('username').value = rememberedUsername;
+                document.getElementById('remember').checked = true;
+            }
+        });
+
+        // مراقبة حالة المصادقة
+        monitorAuthState((user) => {
+            if (user) {
+                console.log('User is already logged in:', user.uid);
+            }
+        });
+    </script>
+    
+    <script src="assets/js/script.js"></script>
+</body>
+</html>

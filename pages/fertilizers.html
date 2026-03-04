@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة الأسمدة - مزرعة الأمل</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="main-page">
+    <!-- الشريط الجانبي -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="user-profile">
+                <img src="../assets/images/am.jpg" alt="مزرعة الأمل" class="user-avatar">
+                <div class="user-info">
+                    <h3>مزرعة الأمل</h3>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="Home.html" class="nav-item">
+                <i class="fas fa-chart-pie"></i>
+                <span>الصفحة الرئيسية</span>
+            </a>
+            <a href="fertilizers.html" class="nav-item active">
+                <i class="fas fa-flask"></i>
+                <span>الأسمدة</span>
+            </a>
+            <a href="reports.html" class="nav-item">
+                <i class="fas fa-file-chart-line"></i>
+                <i class="fas fa-chart-bar"></i>
+                <span>التقارير</span>
+            </a>
+            <a href="admin.html" class="nav-item">
+                <i class="fas fa-cog"></i>
+                <span>لوحة التحكم الرئيسية</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="btn-logout" id="logoutBtn">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>تسجيل الخروج</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="main-content">
+        <div class="container">
+            <!-- رأس الصفحة -->
+            <div class="page-header">
+                <div>
+                    <h1>إدارة الأسمــدة</h1>
+                    <p class="page-description">تتبع جداول التسميد</p>
+                </div>
+            </div>
+
+            <!-- البطاقات العلوية -->
+            <div class="fertilizer-top-cards">
+                <div class="fertilizer-card schedule">
+                    <div class="card-icon">
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-label">الموعد القادم</p>
+                        <p class="card-value" id="nextScheduleDate">--</p>
+                        <p class="card-subtext" id="nextScheduleInfo">لا توجد أسمدة مجدولة</p>
+                    </div>
+                </div>
+
+
+
+                <!-- الجدول الزمني -->
+
+                <!-- Pagination للجدول الزمني -->
+                <div class="schedule-pagination"
+                    style="display: none; margin-top: var(--spacing-lg); text-align: center;">
+                    <button class="btn-schedule-page" id="prevSchedulePage">&lt; السابق</button>
+                    <span id="schedulePageInfo" style="margin: 0 var(--spacing-lg); font-size: 14px;"></span>
+                    <button class="btn-schedule-page" id="nextSchedulePage">التالي &gt;</button>
+                </div>
+            </div>
+
+            <!-- جدول السجلات -->
+            <div class="fertilizer-records-section">
+                <div class="records-header">
+
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchRecords" class="search-input" placeholder="ابحث في السجلات..."
+                            aria-label="بحث السجلات">
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="fertilizer-table">
+                        <thead>
+                            <tr>
+                                <th>التاريــــخ</th>
+                                <th>نوع السماد</th>
+                                <th>الكميـــة</th>
+                                <th>اســـم القطعة</th>
+                                <th>الحالــــة</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fertilizerTableBody">
+                            <!-- سيتم ملء الصفوف من JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination">
+                    <button class="btn-page" disabled>&lt;</button>
+                    <button class="btn-page active">1</button>
+                    <button class="btn-page">2</button>
+                    <button class="btn-page">3</button>
+                    <button class="btn-page">&gt;</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+
+
+    <script src="../assets/js/script.js"></script>
+    <script type="module">
+        import { checkAuthenticationStatus, handleLogoutFirebase } from '../assets/js/firebase-auth.js';
+        import { listenToPlots } from '../assets/js/firebase-plots.js';
+        import { listenToAllFertilizerRecords } from '../assets/js/firebase-fertilizers.js';
+
+        let allPlots = {};
+        let allFertilizers = {};
+        let unsubscribePlots = null;
+        let unsubscribeFertilizers = null;
+
+        // تنسيق التاريخ عربي
+        function formatDateArabic(dateStr) {
+            const d = new Date(dateStr);
+            if (isNaN(d)) return dateStr;
+            return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        // عرض السجلات مرتبة حسب قرب التاريخ من اليوم (الأقرب أولاً)
+        function renderFertilizers() {
+            const records = [];
+            // جمع جميع الأسمدة من جميع القطع
+            Object.keys(allFertilizers).forEach(plotId => {
+                const plotFertilizers = allFertilizers[plotId];
+                if (plotFertilizers) {
+                    Object.values(plotFertilizers).forEach(fertilizer => {
+                        records.push({
+                            ...fertilizer,
+                            plotId: plotId,
+                            date: new Date(fertilizer.date).toISOString().split('T')[0] // تحويل إلى تنسيق YYYY-MM-DD
+                        });
+                    });
+                }
+            });
+
+            const plots = Object.values(allPlots);
+            const search = (document.getElementById('searchRecords')?.value || '').trim().toLowerCase();
+            const tbody = document.getElementById('fertilizerTableBody');
+            const today = new Date();
+            const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+            // حساب مسافة التاريخ عن اليوم + احتساب اسم القطعة للاستخدام في البحث والعرض
+            const withDiff = records.map(r => {
+                // حاول استرجاع التاريخ من حقول متعددة، نفضل الحقل ISO لو موجود
+                let d;
+                if (r.dateISO) d = new Date(r.dateISO);
+                else d = new Date(r.date || r.recordDate || r.recordDateISO || r.recordDateString || r.recordDateRaw || r.recordDate);
+                const diff = !isNaN(d) ? Math.abs(d - todayStart) : Number.POSITIVE_INFINITY;
+
+                // تحديد اسم القطعة بناءً على plotId أو الحقل النصي
+                let plotName = '';
+                if (r.plotId && Array.isArray(plots)) {
+                    const p = plots.find(px => px.id == r.plotId);
+                    plotName = p ? (p.name || p.title || '') : (r.plot || r.recordPlot || 'غير معروف');
+                } else {
+                    plotName = r.plot || r.recordPlot || 'عام';
+                }
+
+                return Object.assign({}, r, { _dateObj: d, _diff: diff, _plotName: plotName });
+            });
+
+            // فلترة بحث محسّنة وآمنة (تشمل اسم القطعة المحسوب)
+            const filtered = withDiff.filter(r => {
+                if (!search) return true;
+                const fieldsArr = [r._plotName, r.date, r.dateISO, r.name, r.fertilizerType, r.type, r.notes, r.status, r.quantity, r.qty, r.recordFertilizerType, r.recordNotes];
+                const hay = fieldsArr.map(f => (f || '')).join(' ').toLowerCase();
+                return hay.includes(search);
+            });
+
+            // ترتيب حسب التاريخ الأقدم أولاً
+            filtered.sort((a, b) => a._dateObj - b._dateObj);
+
+            // عرض الصفوف
+            tbody.innerHTML = filtered.map(r => {
+                const dateText = r._dateObj && !isNaN(r._dateObj) ? formatDateArabic(r._dateObj) : (r.date || '---');
+                const fertType = r.name || '';
+                const qty = r.quantity || '';
+                const plotName = r._plotName;
+                // حالة السجل بناءً على التاريخ مقارنة ببداية اليوم
+                let statusHtml = '<span class="status-icon neutral">—</span>';
+                if (r._dateObj && !isNaN(r._dateObj)) {
+                    if (r._dateObj < todayStart) {
+                        // ماضي: علامة صح خضراء
+                        statusHtml = '<span class="status-icon past"><i class="fas fa-check-circle"></i></span>';
+                    } else {
+                        // مستقبلي أو اليوم: أيقونة انتظار صفراء
+                        statusHtml = '<span class="status-icon future"><i class="fas fa-clock"></i></span>';
+                    }
+                }
+
+                return `
+                    <tr>
+                        <td>${dateText}</td>
+                        <td>${fertType}</td>
+                        <td>${qty} ${r.unit || 'كغ'}</td>
+                        <td>${plotName}</td>
+                        <td>${statusHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            // تحديث البطاقة العلوية بأقرب موعد مستقبلي (>= اليوم)
+            const upcoming = withDiff
+                .filter(r => r._dateObj && !isNaN(r._dateObj) && r._dateObj >= todayStart)
+                .sort((a, b) => a._dateObj - b._dateObj);
+
+            const nextDateEl = document.getElementById('nextScheduleDate');
+            const nextInfoEl = document.getElementById('nextScheduleInfo');
+            if (upcoming.length > 0) {
+                const n = upcoming[0];
+                const p = Array.isArray(plots) ? plots.find(px => px.id == n.plotId) : null;
+                const plotLabel = p ? (p.name || p.title || '') : (n.plot || 'غير معروف');
+                const fertLabel = n.name || n.fertilizerType || n.type || '';
+                nextDateEl.textContent = formatDateArabic(n._dateObj);
+                nextInfoEl.textContent = `${fertLabel} — ${plotLabel}`;
+            } else {
+                nextDateEl.textContent = '--';
+                nextInfoEl.textContent = 'لا توجد أسمدة مجدولة';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            console.log('✓ Fertilizers page loaded');
+            checkAuthenticationStatus();
+
+            // الاستماع للقطع
+            unsubscribePlots = listenToPlots((plots) => {
+                allPlots = plots || {};
+                console.log('📡 تحديث القطع:', plots);
+                renderFertilizers();
+            });
+
+            // الاستماع لجميع الأسمدة
+            unsubscribeFertilizers = listenToAllFertilizerRecords((fertilizers) => {
+                allFertilizers = fertilizers || {};
+                console.log('📡 تحديث الأسمدة:', fertilizers);
+                renderFertilizers();
+            });
+
+            renderFertilizers();
+            const search = document.getElementById('searchRecords');
+            if (search) search.addEventListener('input', renderFertilizers);
+        });
+    </script>
+</body>
+
+</html>

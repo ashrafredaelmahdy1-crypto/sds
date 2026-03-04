@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم الرئيسية</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        .tabs-container {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+            border-bottom: 2px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: var(--spacing-md) var(--spacing-lg);
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            font-family: var(--font-main);
+            color: var(--text-light);
+            position: relative;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .tab-btn:hover {
+            color: var(--primary-green);
+        }
+
+        .tab-btn.active {
+            color: var(--primary-green);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: var(--primary-green);
+            border-radius: 2px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .plots-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: var(--spacing-lg);
+            margin-top: var(--spacing-lg);
+        }
+
+        .plot-card {
+            background: var(--white);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: var(--spacing-lg);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+        }
+
+        .plot-card:hover {
+            border-color: var(--primary-green);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-4px);
+        }
+
+        .plot-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-lg);
+            padding-bottom: var(--spacing-md);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .plot-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary-green);
+        }
+
+        .plot-actions {
+            display: flex;
+            gap: var(--spacing-sm);
+        }
+
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .btn-icon-edit {
+            background-color: rgba(0, 188, 212, 0.2);
+            color: var(--accent-blue);
+        }
+
+        .btn-icon-edit:hover {
+            background-color: var(--accent-blue);
+            color: var(--white);
+        }
+
+        .btn-icon-delete {
+            background-color: rgba(244, 67, 54, 0.2);
+            color: var(--alert-red);
+        }
+
+        .btn-icon-delete:hover {
+            background-color: var(--alert-red);
+            color: var(--white);
+        }
+
+        .plot-info {
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .plot-info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--spacing-sm);
+            background-color: var(--light-bg);
+            border-radius: 6px;
+            margin-bottom: var(--spacing-sm);
+            font-size: 0.95rem;
+        }
+
+        .add-plot-btn {
+            background-color: var(--primary-green);
+            color: var(--white);
+            border: none;
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1.1rem;
+            font-family: var(--font-main);
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .add-plot-btn:hover {
+            background-color: var(--primary-green-dark);
+            transform: scale(1.05);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-form {
+            background: var(--light-bg);
+            padding: var(--spacing-lg);
+            border-radius: 8px;
+            margin-bottom: var(--spacing-lg);
+            display: none;
+        }
+
+        .modal-form.show {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-lg);
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: var(--spacing-md);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-family: var(--font-main);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-green);
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-lg);
+        }
+
+        .form-actions {
+            display: flex;
+            gap: var(--spacing-md);
+            justify-content: flex-end;
+        }
+
+        .btn-form {
+            padding: var(--spacing-md) var(--spacing-lg);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: var(--font-main);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+        }
+
+        .btn-save {
+            background-color: var(--primary-green);
+            color: var(--white);
+        }
+
+        .btn-save:hover {
+            background-color: var(--primary-green-dark);
+        }
+
+        .btn-cancel {
+            background-color: var(--text-light);
+            color: var(--white);
+        }
+
+        .btn-cancel:hover {
+            background-color: var(--text-dark);
+        }
+
+        .fertilizers-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: var(--spacing-lg);
+        }
+
+        .fertilizers-table thead {
+            background-color: var(--light-bg);
+        }
+
+        .fertilizers-table th {
+            padding: var(--spacing-md);
+            text-align: right;
+            color: var(--primary-green);
+            font-weight: 600;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .fertilizers-table td {
+            padding: var(--spacing-md);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .fertilizers-table tbody tr:hover {
+            background-color: var(--light-bg);
+        }
+
+        .btn-small {
+            padding: var(--spacing-sm) var(--spacing-md);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: var(--font-main);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+        }
+
+        @media (max-width: 768px) {
+            .plots-container {
+                grid-template-columns: 1fr;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body class="main-page">
+    <main class="main-content">
+        <h1><i class="fas fa-leaf"></i> لوحة التحكم الرئيسية</h1>
+
+        <div class="tabs-container">
+            <button class="tab-btn active" onclick="switchTab('plots')">
+                <i class="fas fa-leaf"></i> القطع الزراعية
+            </button>
+            <button class="tab-btn" onclick="switchTab('fertilizers')">
+                <i class="fas fa-flask-vial"></i> الأسمدة
+            </button>
+        </div>
+
+        <div id="plots" class="tab-content active">
+            <button class="add-plot-btn" onclick="document.getElementById('addPlotForm').classList.toggle('show')">
+                <i class="fas fa-plus"></i> إضافة قطعة زراعية جديدة
+            </button>
+
+            <div id="addPlotForm" class="modal-form">
+                <div
+                    style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); padding-bottom: var(--spacing-lg); border-bottom: 2px solid var(--border-color);">
+                    <i class="fas fa-plus" style="font-size: 1.5rem; color: var(--primary-green);"></i>
+                    <h2 id="formTitle" style="margin: 0; color: var(--primary-green);">إضافة قطعة زراعية جديدة</h2>
+                </div>
+
+                <div class="form-group">
+                    <label for="plotName">اسم القطعة</label>
+                    <input type="text" id="plotName" placeholder="مثال: قطعة الطماطم">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="plotArea">المساحة (متر مربع)</label>
+                        <input type="number" id="plotArea" placeholder="أدخل المساحة" min="1">
+                    </div>
+                    <div class="form-group">
+                        <label for="plotCrop">نوع المحصول</label>
+                        <input type="text" id="plotCrop" placeholder="مثال: طماطم، خيار">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="plotHarvestDate">ميعاد الحصاد المتوقع</label>
+                        <input type="date" id="plotHarvestDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="plotHumidity">درجة الرطوبة (%)</label>
+                        <input type="number" id="plotHumidity" placeholder="0-100" min="0" max="100" value="60">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn-form btn-cancel"
+                        onclick="document.getElementById('addPlotForm').classList.remove('show')">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                    <button class="btn-form btn-save" onclick="savePlot()">
+                        <i class="fas fa-save"></i> حفظ القطعة
+                    </button>
+                </div>
+            </div>
+
+            <div class="plots-container" id="plotsContainer">
+                <div style="text-align:center; padding:40px; color:#999; grid-column:1/-1;">جاري تحميل البيانات...</div>
+            </div>
+        </div>
+
+        <div id="fertilizers" class="tab-content">
+            <button class="add-plot-btn"
+                onclick="document.getElementById('addFertilizerForm').classList.toggle('show')">
+                <i class="fas fa-plus"></i> إضافة سماد جديد
+            </button>
+
+            <div id="addFertilizerForm" class="modal-form">
+                <div
+                    style="display: flex; align-items: center; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); padding-bottom: var(--spacing-lg); border-bottom: 2px solid var(--border-color);">
+                    <i class="fas fa-flask-vial" style="font-size: 1.5rem; color: #FFA000;"></i>
+                    <h2 style="margin: 0; color: #FFA000;">إضافة سماد جديد</h2>
+                </div>
+
+                <div class="form-group">
+                    <label for="plotSelect">اختر القطعة الزراعية</label>
+                    <select id="plotSelect">
+                        <option value="">-- اختر قطعة --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="fertilizerName">اسم السماد</label>
+                    <input type="text" id="fertilizerName" placeholder="مثال: سماد نيتروجيني">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fertilizerQuantity">الكمية</label>
+                        <input type="text" id="fertilizerQuantity" placeholder="مثال: 50">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fertilizerDate">الميعاد</label>
+                        <input type="date" id="fertilizerDate">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn-form btn-cancel"
+                        onclick="document.getElementById('addFertilizerForm').classList.remove('show')">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                    <button class="btn-form btn-save" id="addFertilizerBtn" onclick="saveFertilizerRecord()">
+                        <i class="fas fa-save"></i> حفظ السماد
+                    </button>
+                </div>
+            </div>
+
+            <table class="fertilizers-table">
+                <thead>
+                    <tr>
+                        <th>نوع السماد</th>
+                        <th>الكمية</th>
+                        <th>الميعاد</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="fertilizersList">
+                    <tr>
+                        <td colspan="4" style="text-align:center; color:#999;">جاري تحميل السجلات...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <script type="module">
+        import { checkAuthenticationStatus, handleLogoutFirebase } from '../assets/js/firebase-auth.js';
+        import { addNewPlot, listenToPlots, updatePlot, deletePlotFromFirebase } from '../assets/js/firebase-plots.js';
+        import { turnOnPump, turnOffPump, setIrrigationMode, listenToPumpStatus } from '../assets/js/firebase-pump.js';
+        import { addFertilizerRecord, getFertilizerRecords, listenToFertilizerRecords, deleteFertilizerRecord as deleteFirebaseFertilizerRecord } from '../assets/js/firebase-fertilizers.js';
+
+        let allPlots = {};
+        let globalPumpState = { status: 'off', mode: 'manual' };
+        let unsubscribePlots = null;
+        let unsubscribeFertilizers = null;
+        let editingPlotId = null;
+
+        window.switchTab = function (tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.closest('.tab-btn').classList.add('active');
+        };
+
+        window.savePlot = async function () {
+            const name = document.getElementById('plotName').value.trim();
+            const area = document.getElementById('plotArea').value.trim();
+            const crop = document.getElementById('plotCrop').value.trim();
+            const harvestDate = document.getElementById('plotHarvestDate').value;
+            const targetHumidity = document.getElementById('plotHumidity').value || 60;
+
+            if (!name || !area || !crop) {
+                Swal.fire('خطأ', 'يرجى ملء جميع الحقول المطلوبة', 'error');
+                return;
+            }
+
+            try {
+                if (editingPlotId) {
+                    await updatePlot(editingPlotId, { name, area, crop, harvestDate, targetHumidity });
+                    Swal.fire('نجح', 'تم تحديث القطعة بنجاح', 'success');
+                    editingPlotId = null;
+                } else {
+                    await addNewPlot({ name, area, crop, harvestDate, targetHumidity });
+                    Swal.fire('نجح', 'تمت إضافة القطعة بنجاح', 'success');
+                }
+                document.getElementById('addPlotForm').classList.remove('show');
+                document.getElementById('plotName').value = '';
+                document.getElementById('plotArea').value = '';
+                document.getElementById('plotCrop').value = '';
+                document.getElementById('plotHarvestDate').value = '';
+                document.getElementById('plotHumidity').value = '60';
+                document.getElementById('formTitle').textContent = 'إضافة قطعة زراعية جديدة';
+            } catch (error) {
+                Swal.fire('خطأ', error.message, 'error');
+            }
+        };
+
+        window.editPlot = function (plotId) {
+            const plot = allPlots[plotId];
+            if (!plot) return;
+            editingPlotId = plotId;
+            document.getElementById('formTitle').textContent = 'تعديل القطعة';
+            document.getElementById('plotName').value = plot.name;
+            document.getElementById('plotArea').value = plot.area;
+            document.getElementById('plotCrop').value = plot.crop;
+            document.getElementById('plotHarvestDate').value = plot.harvestDate || '';
+            document.getElementById('plotHumidity').value = plot.targetHumidity || '60';
+            document.getElementById('addPlotForm').classList.add('show');
+        };
+
+        window.deletePlot = async function (plotId) {
+            const confirmed = await Swal.fire({
+                title: 'تأكيد',
+                text: 'هل أنت متأكد من رغبتك في حذف هذه القطعة؟',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'نعم، احذفها'
+            });
+            if (confirmed.isConfirmed) {
+                try {
+                    await deletePlotFromFirebase(plotId);
+                    Swal.fire('نجح', 'تم حذف القطعة بنجاح', 'success');
+                } catch (error) {
+                    Swal.fire('خطأ', error.message, 'error');
+                }
+            }
+        };
+
+        window.togglePump = async function (plotId, currentStatus) {
+            try {
+                if (currentStatus === 'on') {
+                    await turnOffPump(plotId);
+                } else {
+                    await turnOnPump(plotId);
+                }
+                Swal.fire('نجح', currentStatus === 'on' ? 'تم إيقاف المضخة' : 'تم تشغيل المضخة', 'success');
+            } catch (error) {
+                Swal.fire('خطأ', error.message, 'error');
+            }
+        };
+
+        window.toggleMode = async function (plotId, currentMode) {
+            const newMode = currentMode === 'auto' ? 'manual' : 'auto';
+            try {
+                await setIrrigationMode(plotId, newMode);
+                Swal.fire('نجح', `تم تغيير النمط إلى ${newMode === 'auto' ? 'تلقائي' : 'يدوي'}`, 'success');
+            } catch (error) {
+                Swal.fire('خطأ', error.message, 'error');
+            }
+        };
+
+        function renderPlots(plots) {
+            const container = document.getElementById('plotsContainer');
+            if (!container) return;
+            if (!plots || Object.keys(plots).length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:40px; color:#999; grid-column:1/-1;">لا توجد قطع زراعية</div>';
+                return;
+            }
+            container.innerHTML = Object.entries(plots).map(([plotId, plot]) => `
+                <div class="plot-card">
+                    <div class="plot-header">
+                        <h3 class="plot-title">${plot.name}</h3>
+                        <div class="plot-actions">
+                            <button class="btn-icon btn-icon-edit" onclick="editPlot('${plotId}')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-icon btn-icon-delete" onclick="deletePlot('${plotId}')">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="plot-info">
+                        <div class="plot-info-item"><span>المحصول</span><strong>${plot.crop}</strong></div>
+                        <div class="plot-info-item"><span>المساحة</span><strong>${plot.area} متر مربع</strong></div>
+                        <div class="plot-info-item"><span>نمط الري (للمزرعة)</span><strong>${globalPumpState.mode === 'auto' ? '🤖 تلقائي' : '🖐️ يدوي'}</strong></div>
+                        <div class="plot-info-item"><span>حالة المضخة</span><strong style="color: ${globalPumpState.status === 'on' ? '#4CAF50' : '#ff6b6b'};">${globalPumpState.status === 'on' ? '✓ مشغلة' : '✗ متوقفة'}</strong></div>
+                    </div>
+                    <div style="display:flex; gap:10px; margin-top:15px;">
+                        ${globalPumpState.mode === 'manual' ? `
+                        <button class="btn-small" style="flex:1; background-color:#00BCD4; color:white;" onclick="togglePump('${plotId}', '${globalPumpState.status}')">
+                            <i class="fas fa-faucet-drip"></i> ${globalPumpState.status === 'on' ? 'إيقاف' : 'تشغيل'}
+                        </button>
+                        ` : `
+                        <div class="btn-small" style="flex:1; background-color:#e0e0e0; color:#666; text-align:center; padding:8px; border-radius:6px;">
+                            <i class="fas fa-robot"></i> تلقائي: ${globalPumpState.status === 'on' ? 'تعمل' : 'متوقفة'}
+                        </div>
+                        `}
+                        <button class="btn-small" style="flex:1; background-color:#FF9800; color:white;" onclick="toggleMode('${plotId}', '${globalPumpState.mode}')">
+                            <i class="fas fa-sliders-h"></i> ${globalPumpState.mode === 'auto' ? 'تبديل ليدوي' : 'تبديل لتلقائي'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.updateFertilizersList = async function () {
+            const plotId = document.getElementById('plotSelect')?.value;
+            if (!plotId) {
+                document.getElementById('fertilizersList').innerHTML = '<tr><td colspan="4" style="text-align:center; color:#999;">يرجى اختيار قطعة أولاً</td></tr>';
+                return;
+            }
+            try {
+                const records = await getFertilizerRecords(plotId);
+                renderFertilizerRecords(plotId, records);
+                if (unsubscribeFertilizers) unsubscribeFertilizers();
+                unsubscribeFertilizers = listenToFertilizerRecords(plotId, (records) => {
+                    renderFertilizerRecords(plotId, records);
+                });
+            } catch (error) {
+                console.error('خطأ في تحميل الأسمدة:', error);
+                Swal.fire('خطأ', 'فشل تحميل سجلات الأسمدة', 'error');
+            }
+        }
+
+        function renderFertilizerRecords(plotId, records) {
+            const container = document.getElementById('fertilizersList');
+            if (!container) return;
+            if (!records || Object.keys(records).length === 0) {
+                container.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#999;">لا توجد سجلات</td></tr>';
+                return;
+            }
+            container.innerHTML = Object.entries(records).map(([recordId, record]) => `
+                <tr>
+                    <td>${record.name}</td>
+                    <td>${record.quantity} ${record.unit || 'كغ'}</td>
+                    <td>${new Date(record.date).toLocaleDateString('ar-SA')}</td>
+                    <td><button class="btn-icon btn-icon-delete" onclick="deleteFertilizerRecord('${plotId}', '${recordId}')"><i class="fas fa-trash"></i></button></td>
+                </tr>
+            `).join('');
+        }
+
+        window.saveFertilizerRecord = async function () {
+            const plotId = document.getElementById('plotSelect')?.value;
+            const name = document.getElementById('fertilizerName').value.trim();
+            const quantity = document.getElementById('fertilizerQuantity').value.trim();
+            const date = document.getElementById('fertilizerDate').value;
+
+            if (!plotId || !name || !quantity || !date) {
+                Swal.fire('خطأ', 'يرجى ملء جميع الحقول المطلوبة', 'error');
+                return;
+            }
+
+            try {
+                await addFertilizerRecord(plotId, { name, quantity: parseFloat(quantity), price: 0, date, unit: 'كغ' });
+                document.getElementById('addFertilizerForm').classList.remove('show');
+                document.getElementById('fertilizerName').value = '';
+                document.getElementById('fertilizerQuantity').value = '';
+                document.getElementById('fertilizerDate').value = '';
+                Swal.fire('نجح', 'تمت إضافة السماد بنجاح', 'success');
+                updateFertilizersList();
+            } catch (error) {
+                Swal.fire('خطأ', error.message, 'error');
+            }
+        };
+
+        window.deleteFertilizerRecord = async function (plotId, recordId) {
+            const confirmed = await Swal.fire({
+                title: 'تأكيد',
+                text: 'هل تريد حذف هذا السجل؟',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                confirmButtonText: 'نعم، احذفه'
+            });
+            if (confirmed.isConfirmed) {
+                try {
+                    await deleteFirebaseFertilizerRecord(plotId, recordId);
+                    Swal.fire('نجح', 'تم حذف السجل بنجاح', 'success');
+                } catch (error) {
+                    Swal.fire('خطأ', error.message, 'error');
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            console.log('✓ Admin page loaded');
+            checkAuthenticationStatus();
+
+            listenToPumpStatus('farm_001', (pumpData) => {
+                if (pumpData) {
+                    globalPumpState = pumpData;
+                    renderPlots(allPlots);
+                }
+            });
+
+            unsubscribePlots = listenToPlots((plots) => {
+                allPlots = plots || {};
+                console.log('📡 تحديث القطع:', plots);
+                renderPlots(allPlots);
+                const plotSelect = document.getElementById('plotSelect');
+                if (plotSelect) {
+                    const currentValue = plotSelect.value;
+                    plotSelect.innerHTML = '<option value="">-- اختر قطعة --</option>';
+                    if (plots) {
+                        Object.entries(plots).forEach(([plotId, plot]) => {
+                            const option = document.createElement('option');
+                            option.value = plotId;
+                            option.textContent = plot.name;
+                            plotSelect.appendChild(option);
+                        });
+                    }
+                    if (currentValue) plotSelect.value = currentValue;
+                }
+            });
+
+            // معالج تغيير اختيار القطعة
+            document.getElementById('plotSelect')?.addEventListener('change', function () {
+                updateFertilizersList();
+            });
+
+            // معالج زر إضافة السماد
+            document.getElementById('addFertilizerBtn')?.addEventListener('click', saveFertilizerRecord);
+        });
+    </script>
+</body>
+
+</html>

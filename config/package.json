@@ -1,0 +1,40 @@
+{
+  "name": "farm-hope-dashboard",
+  "version": "1.0.0",
+  "description": "نظام إدارة مياه الري الذكي لمزرعة الأمل - Smart Farm Irrigation Management System",
+  "main": "index.html",
+  "scripts": {
+    "start": "open index.html",
+    "dev": "python -m http.server 8000"
+  },
+  "keywords": [
+    "agriculture",
+    "farm",
+    "irrigation",
+    "water-management",
+    "smart-farming",
+    "arabic",
+    "dashboard",
+    "agriculture-management"
+  ],
+  "author": "Farm Hope Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/farm-hope.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/farm-hope/issues"
+  },
+  "homepage": "https://farm-hope.com",
+  "dependencies": {
+    "chart.js": "^4.4.0",
+    "font-awesome": "^6.4.0"
+  },
+  "devDependencies": {},
+  "browserslist": [
+    "last 2 major versions",
+    "> 1%",
+    "not dead"
+  ]
+}

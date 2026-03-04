@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقارير الأسمدة - مزرعة الأمل</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+
+<body class="main-page">
+    <!-- الشريط الجانبي -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="user-profile">
+                <img src="../assets/images/am.jpg" alt="مزرعة الأمل" class="user-avatar">
+                <div class="user-info">
+                    <h3>مزرعة الأمل</h3>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="Home.html" class="nav-item">
+                <i class="fas fa-chart-pie"></i>
+                <span>الصفحة الرئيسية</span>
+            </a>
+            <a href="fertilizers.html" class="nav-item">
+                <i class="fas fa-flask"></i>
+                <span>الأسمدة</span>
+            </a>
+            <a href="reports.html" class="nav-item active">
+                <i class="fas fa-file-chart-line"></i>
+                <i class="fas fa-chart-bar"></i>
+                <span>التقارير</span>
+            </a>
+            <a href="admin.html" class="nav-item">
+                <i class="fas fa-cog"></i>
+                <span>لوحة التحكم الرئيسية</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="btn-logout" id="logoutBtn">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>تسجيل الخروج</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="main-content">
+        <div class="container">
+            <!-- رأس الصفحة -->
+            <div class="page-header">
+                <div>
+                    <h1>تقارير عن المزرعــة</h1>
+                    <p class="page-description">تقارير شاملة عن وضع المضخات و استهلاك الأسمدة</p>
+                </div>
+            </div>
+
+            <!-- زر التصدير البارز لتقرير المضخات -->
+            <div class="export-button-container" style="margin-bottom: var(--spacing-md);">
+                <button class="btn-export-main" onclick="exportPumpReportPDF()" title="تصدير تقرير المضخات كـ PDF">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>تصدير تقرير المضخات</span>
+                </button>
+            </div>
+
+            <!-- الجزء الأول: تقرير المضخات -->
+            <div class="reports-section" id="pumpSection">
+                <h2><i class="fas fa-water"></i> تقرير المضخات - وضعية الفتح والإغلاق</h2>
+                <div id="pumpEventsContainer" style="margin-top: var(--spacing-md);"></div>
+            </div>
+
+
+            <!-- الجزء الثاني: تقرير الأسمدة بالشهر الحالي والماضي -->
+            <div class="reports-section" id="fertilizerSection">
+                <h2><i class="fas fa-flask"></i> تقرير الأسمدة المستهلكة</h2>
+                <!-- زر تصدير الأسمدة -->
+                <div class="export-button-container">
+                    <button class="btn-export-main" onclick="exportFertilizerReportPDF()">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>تصدير تقرير الأسمدة</span>
+                    </button>
+                </div>
+                <!-- ملخص الاستهلاك -->
+                <div class="reports-summary">
+                    <div class="summary-card current-month">
+                        <h3>إجمالي الشهر الحالي</h3>
+                        <p class="summary-value" id="currentMonthTotal">0 كغ</p>
+                        <p class="summary-subtitle" id="currentMonthLabel">يناير 2026</p>
+                    </div>
+
+                    <div class="summary-card previous-month">
+                        <h3>إجمالي الشهر السابق</h3>
+                        <p class="summary-value" id="previousMonthTotal">0 كغ</p>
+                        <p class="summary-subtitle" id="previousMonthLabel">ديسمبر 2025</p>
+                    </div>
+
+                    <div class="summary-card comparison">
+                        <h3>المقارنة</h3>
+                        <p class="summary-value" id="comparisonValue">--</p>
+                        <p class="summary-subtitle" id="comparisonText">المقارنة مع الشهر السابق</p>
+                    </div>
+                </div>
+
+                <!-- جدول الشهر الحالي -->
+                <div class="fertilizer-report-header">
+                    <h3>الشهر الحالي</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="reports-table">
+                        <thead>
+                            <tr>
+                                <th>اسم القطعة</th>
+                                <th>نوع السماد</th>
+                                <th>الكمية (كغ)</th>
+                                <th>التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fertilizerCurrentMonthTable">
+                            <!-- سيتم ملء البيانات من JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- جدول الشهور السابقة -->
+                <div class="fertilizer-report-header" style="margin-top: var(--spacing-lg);">
+                    <h3>الشهور السابقة</h3>
+                </div>
+                <div class="table-responsive">
+                    <table class="reports-table">
+                        <thead>
+                            <tr>
+                                <th>اسم القطعة</th>
+                                <th>نوع السماد</th>
+                                <th>الكمية (كغ)</th>
+                                <th>التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fertilizerPreviousMonthsTable">
+                            <!-- سيتم ملء البيانات من JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../assets/js/script.js"></script>
+    <script type="module">
+        import { checkAuthenticationStatus, handleLogoutFirebase } from '../assets/js/firebase-auth.js';
+        import { listenToPlots } from '../assets/js/firebase-plots.js';
+        import { listenToAllFertilizerRecords } from '../assets/js/firebase-fertilizers.js';
+
+        let allPlots = {};
+        let allFertilizers = {};
+        let unsubscribePlots = null;
+        let unsubscribeFertilizers = null;
+
+        import { exportElementPDF, exportPumpReportPDF, exportFertilizerReportPDF, renderPumpEvents, generateReports, updateFertilizerMonthlyReport, updateSummaryCards } from '../assets/js/reports.js';
+
+        // إتاحة دوال التصدير للـ HTML
+        window.exportPumpReportPDF = exportPumpReportPDF;
+        window.exportFertilizerReportPDF = exportFertilizerReportPDF;
+
+        // دالة للحصول على سجلات الأسمدة من Firebase
+        function getFertilizerRecords() {
+            const records = [];
+            Object.keys(allFertilizers).forEach(plotId => {
+                const plotFertilizers = allFertilizers[plotId];
+                if (plotFertilizers) {
+                    Object.values(plotFertilizers).forEach(fertilizer => {
+                        records.push({
+                            ...fertilizer,
+                            plotId: plotId,
+                            date: new Date(fertilizer.date).toISOString().split('T')[0]
+                        });
+                    });
+                }
+            });
+            return records;
+        }
+
+        // دالة للحصول على بيانات القطع
+        function getPlotsData() {
+            return Object.values(allPlots);
+        }
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            console.log('✓ Reports page loaded');
+            checkAuthenticationStatus();
+
+            // الاستماع للقطع
+            unsubscribePlots = listenToPlots((plots) => {
+                allPlots = plots || {};
+                console.log('📡 تحديث القطع:', plots);
+                updateReports();
+            });
+
+            // الاستماع للأسمدة
+            unsubscribeFertilizers = listenToAllFertilizerRecords((fertilizers) => {
+                allFertilizers = fertilizers || {};
+                console.log('📡 تحديث الأسمدة:', fertilizers);
+                updateReports();
+            });
+
+            // تحميل بيانات المضخات (لا تزال من localStorage)
+            const plots = getPlotsData();
+            renderPumpEvents(plots);
+        });
+
+        function updateReports() {
+            const records = getFertilizerRecords();
+            const plots = getPlotsData();
+            const now = new Date();
+            const currentYear = now.getFullYear();
+            const currentMonth = now.getMonth();
+
+            console.log('📊 تحديث تقارير الأسمدة:', records.length, 'سجل');
+
+            // تحديث تقرير المضخات
+            // updatePumpStatusReport(plots); // إذا كانت موجودة
+
+            // تحديث جداول أحداث المضخات لكل قطعة
+            renderPumpEvents(plots);
+
+            // تحديث تقارير الأسمدة حسب الشهرين
+            updateFertilizerMonthlyReport(records, plots, currentYear, currentMonth);
+
+            // تحديث ملخص الاستهلاك
+            const currentMonthData = getMonthData(records, currentYear, currentMonth);
+            const previousMonthData = getMonthData(records, currentYear, currentMonth - 1);
+            updateSummaryCards(currentMonthData, previousMonthData, currentMonth, currentYear);
+        }
+
+        // دالة getMonthData من reports.js
+        function getMonthData(records, year, month) {
+            const data = {
+                totalQuantity: 0,
+                byType: {},
+                byPlot: {},
+                records: []
+            };
+
+            records.forEach(record => {
+                const recordDate = new Date(record.date);
+                if (recordDate.getFullYear() === year && recordDate.getMonth() === month) {
+                    const qty = parseFloat(record.quantity) || 0;
+                    data.totalQuantity += qty;
+                    data.records.push(record);
+
+                    // حسب النوع
+                    const type = record.name || 'غير محدد';
+                    if (!data.byType[type]) data.byType[type] = 0;
+                    data.byType[type] += qty;
+
+                    // حسب القطعة
+                    const plotId = record.plotId;
+                    if (!data.byPlot[plotId]) data.byPlot[plotId] = 0;
+                    data.byPlot[plotId] += qty;
+                }
+            });
+
+            return data;
+        }
+    </script>
+    <script src="../assets/js/reports.js"></script>
+</body>
+
+</html>

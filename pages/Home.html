@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - مزرعة الأمل</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body class="main-page">
+    <!-- الشريط الجانبي -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="user-profile">
+                <img src="../assets/images/am.jpg" alt="مزرعة الأمل" class="user-avatar">
+                <div class="user-info">
+                    <h3>مزرعة الأمل</h3>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="Home.html" class="nav-item active">
+                <i class="fas fa-chart-pie"></i>
+                <span>الصفحة الرئيسية</span>
+            </a>
+            <a href="fertilizers.html" class="nav-item">
+                <i class="fas fa-flask"></i>
+                <span>الأسمدة</span>
+            </a>
+            <a href="reports.html" class="nav-item">
+                <i class="fas fa-file-chart-line"></i>
+                <i class="fas fa-chart-bar"></i>
+                <span>التقارير</span>
+            </a>
+            <a href="admin.html" class="nav-item">
+                <i class="fas fa-cog"></i>
+                <span>لوحة التحكم الرئيسية</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button class="btn-logout" id="logoutBtn">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>تسجيل الخروج</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="main-content">
+        <div class="container">
+            <!-- رأس الصفحة -->
+            <div class="page-header">
+                <div>
+                    <h1>الصفحة الرئيسية</h1>
+                    <p class="page-description">نظرة عامة على حالة المزرعة والري</p>
+                </div>
+                <div class="header-info">
+                    <span id="currentDate"></span>
+                </div>
+            </div>
+
+            <!-- البطاقات المعلومات السريعة -->
+            <div class="quick-info-cards">
+                <div class="info-card">
+                    <div class="card-icon">
+                        <i class="fas fa-droplet"></i>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-label">رطوبة التربة</p>
+                        <p class="card-value" id="realtimeMoisture">--%</p>
+                        <p class="card-trend" id="realtimeMoistureStatus">جارٍ القراءة...</p>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="card-icon">
+                        <i class="fas fa-thermometer-half"></i>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-label">درجة الحرارة</p>
+                        <p class="card-value" id="realtimeTemp">--°C</p>
+                        <p class="card-trend" id="realtimeHumidity">رطوبة الجو: --%</p>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="card-icon">
+                        <i class="fas fa-cloud-rain"></i>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-label">حالة المطر</p>
+                        <p class="card-value" id="realtimeRain">لا يوجد مطر</p>
+                        <p class="card-trend" id="realtimeRainTime">آخر تحديث: الآن</p>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <div class="card-icon">
+                        <i class="fas fa-power-off"></i>
+                    </div>
+                    <div class="card-content">
+                        <p class="card-label">المضخة الرئيسية</p>
+                        <p class="card-value" id="realtimePumpStatus">--</p>
+                        <p class="card-trend" id="realtimePumpMode">نمط: --</p>
+                    </div>
+                </div>
+            </div>
+            <!-- بطاقات القطع الزراعية -->
+            <div class="plots-section">
+                <h2>القطع الزراعية</h2>
+                <div class="plots-grid" id="plotsContainer">
+                    <!-- سيتم تحميل البيانات من localStorage -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { checkAuthenticationStatus, handleLogoutFirebase } from '../assets/js/firebase-auth.js';
+        import { listenToPlots } from '../assets/js/firebase-plots.js';
+        import { listenToPumpStatus, listenToSensors } from '../assets/js/firebase-pump.js';
+        import { listenToAllFertilizerRecords } from '../assets/js/firebase-fertilizers.js';
+
+        // ====================================
+        // أيقونة المحصول
+        // ====================================
+        let allPlots = {};
+        let allFertilizers = {};
+        let globalPumpState = { status: 'off', mode: 'manual' };
+        let unsubscribePlots = null;
+        let unsubscribeFertilizers = null;
+
+        function getCropIcon(crop) {
+            if (!crop) return '<i class="fas fa-leaf"></i>';
+            const c = crop.toString().trim();
+            switch (c) {
+                case 'طماطم': return '<span class="crop-icon">🍅</span>';
+                case 'خيار': return '<span class="crop-icon">🥒</span>';
+                case 'بطاطس':
+                case 'البطاطس': return '<span class="crop-icon">🥔</span>';
+                case 'أرز':
+                case 'الارز': return '<span class="crop-icon">🌾</span>';
+                case 'زرة':
+                case 'الذرة': return '<span class="crop-icon">🌽</span>';
+                default: return '<i class="fas fa-seedling"></i>';
+            }
+        }
+
+        // ====================================
+        // عرض القطع من Firebase
+        // ====================================
+        function renderPlotsInHome(plots) {
+            const container = document.getElementById('plotsContainer');
+
+            if (!container) return;
+
+            if (Object.keys(plots).length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:40px; color:#999;"><i class="fas fa-inbox" style="font-size:3rem; margin-bottom:10px;"></i><p>لا توجد قطع زراعية. <a href="admin.html">أضف قطعة جديدة</a></p></div>';
+                return;
+            }
+
+            container.innerHTML = Object.entries(plots).map(([plotId, plot]) => `
+                <div class="plot-card">
+                    <div class="plot-header">
+                        <h3>${getCropIcon(plot.crop)} ${plot.name}</h3>
+                    </div>
+                    
+                    <div class="plot-content">
+                        <div class="plot-info">
+                            <ul class="info-list">
+                                <li class="info-list-item">
+                                    <div class="info-label"><i class="fas fa-leaf" style="color: #4CAF50;"></i> النوع</div>
+                                    <div class="info-value" style="color: #2E7D32; font-weight: 700;">${plot.crop}</div>
+                                </li>
+                                <li class="info-list-item">
+                                    <div class="info-label"><i class="fas fa-expand" style="color: #2196F3;"></i> المساحة</div>
+                                    <div class="info-value" style="color: #1976D2; font-weight: 700;">${plot.area} م²</div>
+                                </li>
+                                <li class="info-list-item">
+                                    <div class="info-label"><i class="fas fa-faucet-drip" style="color: #FF9800;"></i> وضع المضخة (للمزرعة)</div>
+                                    <div class="info-value" style="color: #F57C00; font-weight: 700;">${globalPumpState.mode === 'manual' ? '🖐️ يدوي' : '🤖 تلقائي'}</div>
+                                </li>
+                                <li class="info-list-item">
+                                    <div class="info-label"><i class="fas fa-power-off" style="color: ${globalPumpState.status === 'on' ? '#4CAF50' : '#F44336'};"></i> حالة المضخة</div>
+                                    <div class="info-value">
+                                        <span class="status-indicator ${globalPumpState.status === 'on' ? 'on' : 'off'}">
+                                            ${globalPumpState.status === 'on' ? 'قيــد التشغيــل' : 'متوقفــة'}
+                                        </span>
+                                    </div>
+                                </li>
+                                <li class="info-list-item">
+                                    <div class="info-label"><i class="fas fa-droplet" style="color: #03A9F4;"></i>الرطوبة المستهدفــة  </div>
+                                    <div class="info-value" style="color: #0288D1; font-weight: 700;">${plot.targetHumidity || 60}%</div>
+                                </li>
+                                ${plot.harvestDate ? `
+                                <li class="info-list-item highlight">
+                                    <div class="info-label"><i class="fas fa-calendar-alt" style="color: #9C27B0;"></i> الحصاد المتوقع</div>
+                                    <div class="info-value" style="color: #7B1FA2; font-weight: 700;">${new Date(plot.harvestDate).toLocaleDateString('ar-SA')}</div>
+                                </li>
+                                ` : ''}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ====================================
+        // تحميل الصفحة
+        // ====================================
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('✓ Home page loaded');
+
+            // التحقق من المصادقة
+            checkAuthenticationStatus();
+
+            // ربط زر تسجيل الخروج
+            const logoutBtn = document.getElementById('logoutBtn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', async (e) => {
+                    e.preventDefault();
+                    const confirmed = await Swal.fire({
+                        title: 'تأكيد',
+                        text: 'هل تريد تسجيل الخروج؟',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'نعم',
+                        cancelButtonText: 'إلغاء'
+                    });
+
+                    if (confirmed.isConfirmed) {
+                        await handleLogoutFirebase();
+                    }
+                });
+            }
+
+            // الاستماع للقطع من Firebase
+            const unsubscribe = listenToPlots((plots) => {
+                allPlots = plots || {};
+                console.log('📡 تحديث القطع:', plots);
+                renderPlotsInHome(allPlots);
+            });
+
+            // الاستماع للأسمدة من Firebase
+            unsubscribeFertilizers = listenToAllFertilizerRecords((fertilizers) => {
+                allFertilizers = fertilizers || {};
+                console.log('📡 تحديث الأسمدة:', fertilizers);
+            });
+
+            // الاستماع لحالة الحساسات فورياً من ESP32
+            listenToSensors((sensorData) => {
+                if (sensorData) {
+                    const moisture = sensorData.moisture !== undefined ? sensorData.moisture : '--';
+                    const temp = sensorData.temperature !== undefined ? sensorData.temperature : '--';
+                    const hum = sensorData.humidity !== undefined ? sensorData.humidity : '--';
+
+                    document.getElementById('realtimeMoisture').innerText = moisture + '%';
+                    // document.getElementById('realtimeTemp').innerText = temp + '°C'; // تم تعطيلها لجلب الحرارة من الإنترنت حسب المنطقة
+                    document.getElementById('realtimeHumidity').innerText = 'رطوبة الجو: ' + hum + '%';
+
+                    if (moisture !== '--') {
+                        document.getElementById('realtimeMoistureStatus').innerText =
+                            moisture < 40 ? 'منخفضة (بحاجة للري)' : (moisture > 80 ? 'رطوبة عالية' : 'رطوبة مثالية');
+                    }
+
+                    // For Rain, ESP32 doesn't send rain param explicitly in the example, so we infer from moisture or use 'rain' if present.
+                    let rainStatus = sensorData.rain !== undefined ? (sensorData.rain ? 'يوجد مطر' : 'لا يوجد مطر') : 'لا يوجد مطر';
+                    document.getElementById('realtimeRain').innerText = rainStatus;
+
+                    const time = new Date(sensorData.timestamp || Date.now()).toLocaleTimeString('ar-EG');
+                    document.getElementById('realtimeRainTime').innerText = `آخر تحديث: ${time}`;
+                }
+            });
+
+            // الاستماع لحالة المضخة الرئيسية فورياً
+            listenToPumpStatus('farm_001', (pumpData) => {
+                if (pumpData) {
+                    globalPumpState = pumpData;
+                    document.getElementById('realtimePumpStatus').innerText = pumpData.status === 'on' ? 'قيـد التشغيـل' : 'متوقفــة';
+                    document.getElementById('realtimePumpStatus').style.color = pumpData.status === 'on' ? '#4CAF50' : '#F44336';
+                    document.getElementById('realtimePumpMode').innerText = pumpData.mode === 'auto' ? 'نمط: تلقائي' : 'نمط: يدوي';
+                    renderPlotsInHome(allPlots);
+                }
+            });
+
+            // تحديث التاريخ الحالي
+            function updateDate() {
+                const today = new Date().toLocaleDateString('ar-SA', {
+                    weekday: 'long',
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric'
+                });
+                const dateElement = document.getElementById('currentDate');
+                if (dateElement) dateElement.textContent = today;
+            }
+            updateDate();
+
+            // جلب درجة الحرارة حسب الموقع (باستخدام عنوان IP أو GPS)
+            async function fetchTempByIP() {
+                try {
+                    const locationRes = await fetch('https://ipapi.co/json/');
+                    const locationData = await locationRes.json();
+                    if (locationData.latitude && locationData.longitude) {
+                        const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${locationData.latitude}&longitude=${locationData.longitude}&current_weather=true`);
+                        const weatherData = await weatherRes.json();
+                        if (weatherData.current_weather) {
+                            const temp = weatherData.current_weather.temperature;
+                            document.getElementById('realtimeTemp').innerText = temp + '°C';
+                            document.getElementById('realtimeTemp').title = `المدينة: ${locationData.city || 'غير معروف'}`;
+                        }
+                    }
+                } catch (e) {
+                    console.error("خطأ في جلب الطقس عبر IP:", e);
+                }
+            }
+
+            function fetchRegionTemperature() {
+                if ("geolocation" in navigator) {
+                    navigator.geolocation.getCurrentPosition(async (position) => {
+                        const lat = position.coords.latitude;
+                        const lon = position.coords.longitude;
+                        try {
+                            const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+                            const weatherData = await weatherRes.json();
+                            if (weatherData.current_weather) {
+                                const temp = weatherData.current_weather.temperature;
+                                document.getElementById('realtimeTemp').innerText = temp + '°C';
+                                document.getElementById('realtimeTemp').title = 'حسب موقعك الجغرافي الدقيق';
+                            }
+                        } catch (error) {
+                            console.error("خطأ في جلب الطقس:", error);
+                        }
+                    }, (error) => {
+                        console.warn("تعذر الحصول على الموقع الدقيق، جاري المحاولة عبر IP...", error.message);
+                        fetchTempByIP();
+                    });
+                } else {
+                    fetchTempByIP();
+                }
+            }
+
+            // استدعاء دالة جلب درجة الحرارة
+            fetchRegionTemperature();
+            // تحديث الحرارة تلقائياً كل ساعة (3600000 ميلي ثانية)
+            setInterval(fetchRegionTemperature, 60 * 60 * 1000);
+        });
+    </script>
+
+    <script src="../assets/js/script.js"></script>
+</body>
+
+</html>
